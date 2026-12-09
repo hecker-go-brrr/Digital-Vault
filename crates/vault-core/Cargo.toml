@@ -1,0 +1,7 @@
+[package]
+name = "vault-core"
+version = "0.1.0"
+edition = "2021"
+description = "Pure, dependency-free Dead Man's Switch state machine shared by the Anchor program and the CLI"
+
+[dependencies]

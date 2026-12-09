@@ -1,0 +1,31 @@
+[package]
+name = "vault-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "vault"
+path = "src/main.rs"
+
+[features]
+# `chain` pulls in the Solana/Anchor client. Disable it to build and test the
+# crypto + storage layers without any Solana toolchain:
+#   cargo test -p vault-cli --no-default-features
+default = ["chain"]
+chain = ["dep:anchor-client", "dep:digital_vault"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aes-gcm = "0.10"
+rand = "0.8"
+sha2 = "0.10"
+base64 = "0.22"
+zeroize = "1"
+vault-core = { path = "../vault-core" }
+
+# Keep these in lock-step with the Anchor CLI that generated the project.
+anchor-client = { version = "0.31.1", optional = true }
+digital_vault = { path = "../../programs/digital_vault", features = ["no-entrypoint"], optional = true }

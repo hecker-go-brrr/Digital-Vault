@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Vault — Dead Man's Switch Protocol</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="layout-container">
+    <!-- Navigation / Top Bar -->
+    <header class="app-nav">
+      <div class="nav-left">
+        <div class="nav-brand">
+          <svg class="nav-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
+          <span class="brand-title">VAULT PROTOCOL</span>
+          <span class="brand-tag">SOLANA</span>
+        </div>
+        <div class="network-badge">
+          <span class="status-indicator live"></span>
+          <span>DEVNET SIMULATOR</span>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <div class="program-id-box">
+          <span class="label">PROGRAM</span>
+          <code class="mono" id="program-id-chip">7BZpgHBf4Kj4...87Y</code>
+        </div>
+        <button id="btn-reset-sim" class="btn-ghost" title="Reset Simulation State">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+            <path d="M3 21v-5h5"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Telemetry & Clock Toolbar -->
+    <section class="telemetry-bar">
+      <div class="telemetry-cluster">
+        <div class="telemetry-item">
+          <span class="telemetry-label">CLUSTER TIME</span>
+          <span id="virtual-clock" class="telemetry-value mono">--:--:--</span>
+        </div>
+        <div class="telemetry-divider"></div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">ACTIVE STATE</span>
+          <span id="header-status-pill" class="status-chip active">ACTIVE</span>
+        </div>
+        <div class="telemetry-divider"></div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">SLOT HEIGHT</span>
+          <span id="header-slot" class="telemetry-value mono">104,829,112</span>
+        </div>
+      </div>
+
+      <!-- Time Speed Controls -->
+      <div class="speed-cluster">
+        <span class="control-label">TIME ENGINE</span>
+        <div class="segmented-control" id="speed-segmented">
+          <button class="seg-btn" data-speed="0" id="btn-pause" title="Pause Engine">PAUSE</button>
+          <button class="seg-btn active" data-speed="1" title="Real Time (1x)">1X</button>
+          <button class="seg-btn" data-speed="5" title="5x Speed">5X</button>
+          <button class="seg-btn" data-speed="15" title="15x Speed">15X</button>
+          <button class="seg-btn" data-speed="60" title="60x Speed (1s = 1m)">60X</button>
+          <button class="seg-btn" data-speed="300" title="300x Speed (1s = 5m)">300X</button>
+        </div>
+
+        <div class="fast-forward-group">
+          <button class="step-btn" data-warp="10">+10s</button>
+          <button class="step-btn" data-warp="30">+30s</button>
+          <button class="step-btn" data-warp="60">+1m</button>
+          <button class="jump-btn" id="jump-warning1" title="Jump to Warning 1">TO W1</button>
+          <button class="jump-btn" id="jump-warning2" title="Jump to Warning 2">TO W2</button>
+          <button class="jump-btn" id="jump-release" title="Jump to Release">RELEASE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Stage Protocol Stepper -->
+    <section class="stepper-section">
+      <div class="stepper-wrapper">
+        <!-- Stage 1 -->
+        <div class="step-card is-active" id="step-active">
+          <div class="step-num">01</div>
+          <div class="step-details">
+            <div class="step-header">
+              <span class="step-name">Active Inactivity Window</span>
+              <span class="step-badge" id="tag-active">MONITORING</span>
+            </div>
+            <div class="step-metrics">
+              <span class="metric-lead">Inactivity Deadline:</span>
+              <span class="metric-time mono" id="metric-w1-countdown">--</span>
+            </div>
+          </div>
+          <div class="step-progress-track"><div class="progress-bar" id="fill-active"></div></div>
+        </div>
+
+        <div class="step-connector"></div>
+
+        <!-- Stage 2 -->
+        <div class="step-card" id="step-w1">
+          <div class="step-num">02</div>
+          <div class="step-details">
+            <div class="step-header">
+              <span class="step-name">Warning 1 Dispatch</span>
+              <span class="step-badge" id="tag-w1">GRACE 1</span>
+            </div>
+            <div class="step-metrics">
+              <span class="metric-lead">Warning 2 in:</span>
+              <span class="metric-time mono" id="metric-w2-countdown">--</span>
+            </div>
+          </div>
+          <div class="step-progress-track"><div class="progress-bar" id="fill-w1"></div></div>
+        </div>
+
+        <div class="step-connector"></div>
+
+        <!-- Stage 3 -->
+        <div class="step-card" id="step-w2">
+          <div class="step-num">03</div>
+          <div class="step-details">
+            <div class="step-header">
+              <span class="step-name">Warning 2 (Final Notice)</span>
+              <span class="step-badge" id="tag-w2">GRACE 2</span>
+            </div>
+            <div class="step-metrics">
+              <span class="metric-lead">Release in:</span>
+              <span class="metric-time mono" id="metric-rel-countdown">--</span>
+            </div>
+          </div>
+          <div class="step-progress-track"><div class="progress-bar" id="fill-w2"></div></div>
+        </div>
+
+        <div class="step-connector"></div>
+
+        <!-- Stage 4 -->
+        <div class="step-card" id="step-rel">
+          <div class="step-num">04</div>
+          <div class="step-details">
+            <div class="step-header">
+              <span class="step-name">On-Chain Vault Release</span>
+              <span class="step-badge" id="tag-rel">TERMINAL</span>
+            </div>
+            <div class="step-metrics">
+              <span class="metric-lead">Cipher State:</span>
+              <span class="metric-time mono" id="metric-access-state">LOCKED</span>
+            </div>
+          </div>
+          <div class="step-progress-track"><div class="progress-bar" id="fill-rel"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Operational Workspace -->
+    <main class="grid-workspace">
+      <!-- Left Column: Owner & Origin Operations -->
+      <div class="column-stack">
+        <!-- Section: Proof of Life Authentication -->
+        <div class="card">
+          <div class="card-head">
+            <div class="title-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <h3>Proof-of-Life Check-In</h3>
+            </div>
+            <span class="subtle-chip mono">Instruction: CheckInWithPassword</span>
+          </div>
+          <p class="section-desc">
+            The owner periodically signs a check-in transaction. The on-chain contract verifies the salted SHA-256 password hash, resets the clock, and resets any pending warnings back to Active.
+          </p>
+
+          <form id="form-check-in" class="form-vertical">
+            <div class="field-wrap">
+              <label for="check-in-password">Authentication Password</label>
+              <div class="input-with-action">
+                <input type="password" id="check-in-password" value="VaultP@ssword2026!" placeholder="Enter vault authentication password" spellcheck="false" />
+                <button type="button" class="btn-icon" id="toggle-pw-visibility" title="Toggle visibility">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="button-row">
+              <button type="submit" class="btn btn-primary" id="btn-do-checkin">
+                <span>Sign & Submit Check-In</span>
+              </button>
+              <button type="button" class="btn btn-outline-danger" id="btn-cancel-release" disabled>
+                <span>Abort Release</span>
+              </button>
+            </div>
+          </form>
+          <div id="check-in-feedback" class="notification-banner"></div>
+        </div>
+
+        <!-- Section: Vault Parameters -->
+        <div class="card">
+          <div class="card-head">
+            <div class="title-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <h3>Contract Parameters & Secret Envelope</h3>
+            </div>
+            <button class="btn-text-subtle" id="toggle-config-view">Configure ▾</button>
+          </div>
+
+          <div id="config-body" class="config-expandable">
+            <div class="field-wrap">
+              <label for="secret-payload">Confidential Plaintext (Stored encrypted at rest)</label>
+              <textarea id="secret-payload" rows="3" spellcheck="false">CONFIDENTIAL RECOVERY INSTRUCTIONS:
+Bitcoin Core Seed: apple banana cherry diamond eagle falcon galaxy harbor island jaguar kangaroo lemon
+Server Root SSH Key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... vault-admin@prod
+Physical Safe Combination: 31-41-59</textarea>
+            </div>
+
+            <div class="input-grid-three">
+              <div class="field-wrap">
+                <label for="cfg-timeout">Inactivity Timeout</label>
+                <div class="input-suffix-wrap">
+                  <input type="number" id="cfg-timeout" value="25" min="5" max="3600" />
+                  <span class="suffix">sec</span>
+                </div>
+              </div>
+              <div class="field-wrap">
+                <label for="cfg-warning1">Warning 1 Duration</label>
+                <div class="input-suffix-wrap">
+                  <input type="number" id="cfg-warning1" value="15" min="5" max="3600" />
+                  <span class="suffix">sec</span>
+                </div>
+              </div>
+              <div class="field-wrap">
+                <label for="cfg-warning2">Warning 2 Duration</label>
+                <div class="input-suffix-wrap">
+                  <input type="number" id="cfg-warning2" value="15" min="5" max="3600" />
+                  <span class="suffix">sec</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="input-grid-two">
+              <div class="field-wrap">
+                <label for="cfg-password">New Password</label>
+                <input type="text" id="cfg-password" value="VaultP@ssword2026!" spellcheck="false" />
+              </div>
+              <div class="field-wrap">
+                <label for="cfg-recipient">Beneficiary Solana Pubkey</label>
+                <input type="text" id="cfg-recipient" value="AL1CE5pKd39v7wXU8wR3d91w2KqE9vYz4sT1mNoPqRs" class="mono" spellcheck="false" />
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-secondary full-width" id="btn-reinit-vault">
+              Re-Encrypt & Commit to Ledger
+            </button>
+          </div>
+        </div>
+
+        <!-- Section: Cryptographic Envelope -->
+        <div class="card">
+          <div class="card-head">
+            <div class="title-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2v20"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+              <h3>Cryptographic Envelope & Integrity</h3>
+            </div>
+            <span class="subtle-chip">AES-256-GCM</span>
+          </div>
+
+          <div class="data-table">
+            <div class="table-row">
+              <span class="row-label">Ciphertext Path:</span>
+              <span class="row-value mono">.vault-data/vault.enc.json</span>
+            </div>
+            <div class="table-row">
+              <span class="row-label">On-Chain SHA-256:</span>
+              <span class="row-value mono truncate" id="meta-sha256">--</span>
+            </div>
+            <div class="table-row">
+              <span class="row-label">96-bit Nonce:</span>
+              <span class="row-value mono" id="meta-nonce">--</span>
+            </div>
+            <div class="table-row">
+              <span class="row-label">Payload Size:</span>
+              <span class="row-value mono" id="meta-bytes">0 bytes</span>
+            </div>
+          </div>
+
+          <div class="tamper-bar">
+            <button type="button" class="btn btn-sm btn-subtle" id="btn-toggle-tamper">
+              Simulate File Tampering
+            </button>
+            <span id="tamper-status" class="tamper-badge clean">INTEGRITY VERIFIED</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Ledger State & Beneficiary Portal -->
+      <div class="column-stack">
+        <!-- Section: On-Chain Account State -->
+        <div class="card">
+          <div class="card-head">
+            <div class="title-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+              <h3>On-Chain Account (PDA)</h3>
+            </div>
+            <span class="subtle-chip mono" id="contract-badge-status">Active</span>
+          </div>
+
+          <div class="ledger-grid">
+            <div class="ledger-cell">
+              <span class="cell-label">PROGRAM-DERIVED ADDRESS (PDA)</span>
+              <span class="cell-value mono" id="chain-pda">9k2mHQ...vault</span>
+            </div>
+            <div class="ledger-cell">
+              <span class="cell-label">ESCALATION LEVEL</span>
+              <span class="cell-value mono" id="chain-warning-count">0 / 2 Warnings</span>
+            </div>
+            <div class="ledger-cell">
+              <span class="cell-label">LAST PROOF OF LIFE</span>
+              <span class="cell-value mono" id="chain-last-checkin">--</span>
+            </div>
+            <div class="ledger-cell">
+              <span class="cell-label">AUTHENTICATION GATE</span>
+              <span class="cell-value mono" id="chain-pwd-auth">Salted SHA-256</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Dispatched Warning Notices -->
+        <div class="card">
+          <div class="card-head">
+            <div class="title-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <h3>Dispatched Warning Log</h3>
+            </div>
+            <span class="counter-chip" id="alert-counter-badge">0 Notices</span>
+          </div>
+
+          <div id="alerts-container" class="alert-list-box">
+            <div class="empty-state">No warning notices issued. Proof-of-life status is current.</div>
+          </div>
+        </div>
+
+        <!-- Section: Beneficiary Access & Claim -->
+        <div class="card">
+          <div class="card-head">
+            <div class="title-wrap">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="8.5" cy="7" r="4"/>
+                <polyline points="17 11 19 13 23 9"/>
+              </svg>
+              <h3>Beneficiary Access & Claim</h3>
+            </div>
+            <div class="persona-picker">
+              <label for="select-caller">Caller:</label>
+              <select id="select-caller">
+                <option value="alice">Alice (Authorized Beneficiary)</option>
+                <option value="bob">Bob (Authorized Beneficiary)</option>
+                <option value="mallory">Mallory (Unauthorized Stranger)</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="section-desc">
+            The on-chain program guards the recovery authorization. Release is strictly locked until both warning intervals elapse without owner check-in.
+          </p>
+
+          <div class="claim-controls">
+            <button type="button" class="btn btn-unlock full-width" id="btn-claim-secret" disabled>
+              Finalize Release & Recover Plaintext
+            </button>
+            <div class="sub-actions-row">
+              <button type="button" class="btn btn-sm btn-subtle" id="btn-trigger-w1-manual">
+                Trigger Warning 1
+              </button>
+              <button type="button" class="btn btn-sm btn-subtle" id="btn-trigger-w2-manual">
+                Trigger Warning 2
+              </button>
+            </div>
+          </div>
+
+          <!-- Decrypted Payload Presentation -->
+          <div id="decrypted-box" class="decrypted-container hidden">
+            <div class="decrypted-title-row">
+              <span class="success-dot"></span>
+              <h4>RECOVERED PLAINTEXT (AEAD Tag Verified)</h4>
+            </div>
+            <pre id="decrypted-plaintext" class="mono plaintext-output"></pre>
+          </div>
+
+          <div id="claim-error-box" class="error-banner hidden">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="claim-error-msg">Access Denied</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Terminal & Instruction Logs -->
+    <section class="console-section">
+      <div class="console-head">
+        <div class="console-title">
+          <span class="status-indicator live"></span>
+          <span>SOLANA INSTRUCTION LOG // RPC EVENT STREAM</span>
+        </div>
+        <button id="btn-clear-logs" class="btn-text-subtle">Clear Console</button>
+      </div>
+      <div class="console-terminal mono" id="terminal-logs"></div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

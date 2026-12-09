@@ -1,0 +1,21 @@
+# [toolchain]
+# anchor_version = "0.31.1"
+
+[features]
+resolution = false
+skip-lint = false
+
+[programs.localnet]
+digital_vault = "56d5JS5H1WrpGyKZYC6kwRXVzJ8TLZEhBTmtzvHx9cH6"
+
+[programs.devnet]
+digital_vault = "56d5JS5H1WrpGyKZYC6kwRXVzJ8TLZEhBTmtzvHx9cH6"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test --workspace --no-default-features"
+
+[hooks]
